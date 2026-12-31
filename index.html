@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>وين أقعد؟</title>
+<meta name="description" content="أي جهة بالباص أقل شمس؟ حط من وين لوين والساعة، وبقلك تقعد يمين ولا يسار. تقدير مش أكثر.">
+<meta name="theme-color" content="#EEE6D3">
+<meta name="color-scheme" content="only light">
+<meta name="format-detection" content="telephone=no">
+<!-- OSM tiles and Nominatim identify this site by its Referer: keep sending the origin even if the host sets a stricter default -->
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta property="og:title" content="وين أقعد؟">
+<meta property="og:description" content="أي جهة بالباص أقل شمس؟">
+<meta property="og:type" content="website">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="وين أقعد؟">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=IBM+Plex+Mono:wght@500;700&family=IBM+Plex+Sans+Arabic:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="leaflet/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<main class="sheet">
+
+  <header class="head">
+    <div class="head-row">
+      <p class="mono kicker" dir="ltr">JUST_AMEER7 · RIDE</p>
+      <span class="stamp" aria-hidden="true">RIDE</span>
+    </div>
+    <h1>وين أقعد؟</h1>
+    <p class="lede">أي جهة بالباص أقل شمس؟</p>
+  </header>
+
+  <!-- 01 · the trip -->
+  <section class="block" aria-labelledby="l-trip">
+    <h2 class="label" id="l-trip"><span class="no">01</span> TRIP <span class="ar">الرحلة</span></h2>
+
+    <div class="field">
+      <label for="from">من وين؟</label>
+      <input id="from" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="مثلاً: الجامعة الأردنية" aria-describedby="from-state">
+      <p class="field-state mono" id="from-state" aria-live="polite"></p>
+      <ul class="suggest" id="from-suggest" hidden></ul>
+    </div>
+
+    <div class="swap-row">
+      <button type="button" class="btn ghost small" id="swap" aria-label="الرجعة: اقلب الرحلة">الرجعة <span aria-hidden="true">⇅</span></button>
+    </div>
+
+    <div class="field">
+      <label for="to">لوين؟</label>
+      <input id="to" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="مثلاً: مرج الحمام" aria-describedby="to-state">
+      <p class="field-state mono" id="to-state" aria-live="polite"></p>
+      <ul class="suggest" id="to-suggest" hidden></ul>
+    </div>
+
+    <button type="button" class="linklike" id="goto-map">أو اكبس على الخريطة <span aria-hidden="true">↓</span></button>
+
+    <div class="chips">
+      <button type="button" class="chip" id="example">جرّب مثال</button>
+      <button type="button" class="chip chip-mine" id="my-load" hidden></button>
+    </div>
+  </section>
+
+  <!-- 02 · the time -->
+  <section class="block" aria-labelledby="l-time">
+    <h2 class="label" id="l-time"><span class="no">02</span> TIME <span class="ar">الوقت</span></h2>
+    <div class="field">
+      <label for="when">أي ساعة طالع؟</label>
+      <input id="when" type="datetime-local">
+    </div>
+    <div class="chips">
+      <button type="button" class="chip" id="preset-tomorrow">بكرا 7:30</button>
+      <button type="button" class="chip" id="preset-today">اليوم 16:00</button>
+    </div>
+  </section>
+
+  <button type="button" class="btn primary" id="go">احسبلي</button>
+  <p class="status" id="status" role="status" aria-live="polite"></p>
+
+  <!-- 03 · the result -->
+  <section class="block result" id="result" aria-labelledby="l-result" hidden>
+    <h2 class="label" id="l-result"><span class="no">03</span> RESULT <span class="ar">النتيجة</span></h2>
+    <p class="verdict" id="verdict"></p>
+    <p class="pct mono" id="pct"></p>
+    <p class="trip-meta mono" id="trip-meta" dir="ltr"></p>
+    <p class="notice" id="fallback-note" hidden>ما قدرت أجيب الشارع، حسبتها على خط مستقيم</p>
+    <p class="line" id="clouds" hidden></p>
+    <p class="line estimate">تقدير: بدون حساب المباني والأشجار</p>
+    <div class="diagram" id="diagram"></div>
+    <div class="actions">
+      <button type="button" class="btn" id="save-card">حفظ الكرت</button>
+      <button type="button" class="btn ghost" id="my-save">احفظه «طريقي»</button>
+    </div>
+  </section>
+
+  <!-- 04 · the map -->
+  <section class="block" id="map-block" aria-labelledby="l-map">
+    <h2 class="label" id="l-map"><span class="no">04</span> MAP <span class="ar">الخريطة</span></h2>
+    <p class="hint" id="tap-hint"></p>
+    <p class="notice map-note" id="map-note" hidden>رسمة الخريطة ما بتبين لأنك فاتح الملف من جهازك مباشرة: سيرفر خرائط OpenStreetMap بيرفض أي صفحة ما إلها عنوان موقع. الحساب والطريق شغالين عادي، وبعد ما تنشر الموقع الخريطة بتبين طبيعي.</p>
+    <div id="map" dir="ltr"></div>
+    <ul class="legend">
+      <li><i class="sw sw-right"></i>شمس عاليمين</li>
+      <li><i class="sw sw-left"></i>شمس عاليسار</li>
+      <li><i class="sw sw-none"></i>بلا شمس</li>
+    </ul>
+  </section>
+
+  <footer class="foot">
+    <p>غير رسمي · صنعه أمير <a href="https://www.instagram.com/just_ameer7/" target="_blank" rel="noopener">@just_ameer7</a></p>
+    <p class="hint">بدك ياه عالشاشة الرئيسية؟ افتحه بالمتصفح، ومن قائمة المشاركة اختار «إضافة إلى الشاشة الرئيسية».</p>
+    <p class="mono credits" dir="ltr">© OPENSTREETMAP · OSRM · OPEN-METEO</p>
+  </footer>
+
+</main>
+
+<!-- share card preview -->
+<div class="modal" id="card-modal" role="dialog" aria-modal="true" aria-labelledby="card-title" hidden>
+  <div class="modal-inner">
+    <p class="label" id="card-title"><span class="no">05</span> CARD <span class="ar">الكرت</span></p>
+    <img id="card-img" alt="كرت النتيجة جاهز للمشاركة">
+    <p class="hint" id="card-hint"></p>
+    <div class="actions">
+      <a class="btn" id="card-download" download="wain-aqod.png">نزّل الصورة</a>
+      <button type="button" class="btn" id="card-share" hidden>شارك</button>
+      <button type="button" class="btn ghost" id="card-close">سكّر</button>
+    </div>
+  </div>
+</div>
+
+<noscript><p class="noscript">الصفحة بدها جافاسكربت عشان تحسب.</p></noscript>
+
+<script src="leaflet/leaflet.js"></script>
+<script src="lib/suncalc.js"></script>
+<script src="math.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
